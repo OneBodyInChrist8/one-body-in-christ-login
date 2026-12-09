@@ -120,6 +120,16 @@ hr{border:0;border-top:1px solid #e5eaf1;margin:16px 0}
 </div>
 <button class="secondary" onclick="loadHosts()">VIEW HOSTS</button>
 <div id="hostList"></div>
+  <hr>
+<h3>Permanent Co-Host Management</h3>
+<p class="muted">Assign trusted members as permanent Co-Hosts.</p>
+<input id="coHostUID" placeholder="Enter Member UID">
+<div class="row">
+  <button class="green" onclick="makeCoHost()">ADD PERMANENT CO-HOST</button>
+  <button class="danger" onclick="removeCoHost()">REMOVE CO-HOST</button>
+</div>
+<div id="coHostList"></div>
+<button class="secondary" onclick="loadCoHosts()">VIEW CO-HOSTS</button>
 </section>
 
 <section class="card hidden" id="hostTools">
