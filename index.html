@@ -51,7 +51,7 @@ hr{border:0;border-top:1px solid #e5eaf1;margin:16px 0}
 
 <section class="card hidden" id="dashboard">
 <h2>Member Dashboard</h2>
-<p id="userInfo" class="muted"></p>
+<p id="userInfo" class="muted"></p><p id="userUid" class="muted"></p>
 <div class="row">
 <button onclick="createMeeting()">CREATE LIVE MEETING</button>
 <button class="secondary" onclick="shareMeeting()">SHARE MEETING LINK</button>
@@ -90,7 +90,7 @@ hr{border:0;border-top:1px solid #e5eaf1;margin:16px 0}
 <div class="item"><strong>Isaiah 41:10</strong><p>Fear not, for I am with you; be not dismayed, for I am your God.</p></div>
 </section>
 
-  <section class="card hidden" id="prayerBox">
+<section class="card hidden" id="prayerBox">
 <h2>Submit Prayer Request</h2>
 <textarea id="prayerText" placeholder="Write your prayer request here…"></textarea>
 <button onclick="sendPrayer()">SUBMIT PRAYER REQUEST</button>
@@ -113,7 +113,7 @@ hr{border:0;border-top:1px solid #e5eaf1;margin:16px 0}
 <div id="adminSpeaking"></div>
 <hr>
 <h3>Assign / Remove Host</h3>
-<input id="hostEmail" type="email" placeholder="Member email address">
+<input id="hostEmail" type="email" placeholder="Member UID (Firebase User ID)">
 <div class="row">
 <button onclick="makeHost()">MAKE MEMBER HOST</button>
 <button class="danger" onclick="removeHost()">REMOVE HOST</button>
@@ -147,11 +147,11 @@ hr{border:0;border-top:1px solid #e5eaf1;margin:16px 0}
 </section>
 </main>
 
-  <script src="https://meet.jit.si/external_api.js"></script>
+<script src="https://meet.jit.si/external_api.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, doc, setDoc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, doc, setDoc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDHtGZN-zKoXkC3ChgqTPvKYjQ8jMLF5Z8",
@@ -173,19 +173,20 @@ window.togglePanel=(id)=>{show(id,$(id).classList.contains("hidden"));};
 function safeText(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function generateMeetingId(){return "OBC-"+Math.random().toString(36).slice(2,6).toUpperCase()+"-"+Math.random().toString(36).slice(2,6).toUpperCase();}
 window.login=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);status("Login successful.");}catch(e){status("Login error: "+e.message);}};
-window.signup=async()=>{try{const emailValue=$("email").value.trim();const cred=await createUserWithEmailAndPassword(auth,emailValue,$("password").value);await setDoc(doc(db,"users",cred.user.uid),{uid:cred.user.uid,email:emailValue,createdAt:serverTimestamp()});status("Account created successfully.");}catch(e){status("Create account error: "+e.message);}};
+window.signup=async()=>{try{await createUserWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);status("Account created successfully.");}catch(e){status("Create account error: "+e.message);}};
 window.logout=async()=>{await signOut(auth);status("You are logged out.");};
 onAuthStateChanged(auth,async user=>{
  currentUser=user; currentIsAdmin=!!user&&user.uid===ADMIN_UID; currentIsHost=false; currentHostRecord=null;
  show("authBox",!user); show("dashboard",!!user); show("guestBox",true);
  if(!user){show("adminBox",false);show("hostTools",false);return;}
  $("userInfo").textContent="Signed in as "+user.email;
+ $("userUid").textContent="Your Member UID: "+user.uid+" (share this with Admin if you need Host access)";
  try{const hs=await getDoc(doc(db,"hosts",user.uid));if(hs.exists()){currentIsHost=true;currentHostRecord=hs.data();}}catch(e){console.warn(e);}
  show("adminBox",currentIsAdmin);show("hostTools",currentIsHost&&!currentIsAdmin);
  if(currentIsAdmin||currentIsHost)show("scheduleCreate",true);
 });
 
-  window.createMeeting=()=>{const id=generateMeetingId();$("meetingIdInput").value=id;startMeeting(id,currentUser?.email||"Host",true);};
+window.createMeeting=()=>{const id=generateMeetingId();$("meetingIdInput").value=id;startMeeting(id,currentUser?.email||"Host",true);};
 window.joinMeeting=()=>{const id=$("meetingIdInput").value.trim();if(!id)return status("Please enter a Meeting ID.");if(!currentUser)return status("Please log in first.");startMeeting(id,currentUser.email,false);};
 window.guestJoinMeeting=()=>{const name=$("guestName").value.trim(),id=$("guestMeetingId").value.trim();if(!name||!id)return status("Enter your name and Meeting ID.");startMeeting(id,name,false);};
 function startMeeting(id,name,created){
@@ -213,14 +214,14 @@ window.shareMeeting=async()=>{
 window.muteAll=()=>{if(!jitsiApi||!localJitsiRole)return status("Jitsi moderator permission is required.");jitsiApi.executeCommand("muteEveryone");};
 window.refreshParticipants=()=>{if(!jitsiApi)return;try{jitsiApi.getParticipantsInfo().then(list=>{const box=$("participants");box.innerHTML="";list.forEach(p=>{if(p.isLocal) return;const div=document.createElement("div");div.className="item";const name=document.createElement("strong");name.textContent=p.displayName||"Participant";div.appendChild(name);const b=document.createElement("button");b.className="secondary";b.textContent="Mute participant";b.onclick=()=>{if(localJitsiRole)jitsiApi.executeCommand("muteParticipant",p.participantId);};div.appendChild(b);const k=document.createElement("button");k.className="danger";k.textContent="Remove participant";k.onclick=()=>{if(localJitsiRole)jitsiApi.executeCommand("kickParticipant",p.participantId);};div.appendChild(k);box.appendChild(div);});}).catch(()=>{});}catch(e){}};
 
-  window.sendPrayer=async()=>{if(!currentUser)return status("Please log in to submit a prayer request.");const message=$("prayerText").value.trim();if(!message)return status("Write your prayer request first.");try{await addDoc(collection(db,"prayerRequests"),{uid:currentUser.uid,email:currentUser.email,message,status:"pending",createdAt:serverTimestamp()});$("prayerText").value="";status("Your prayer request has been submitted.");}catch(e){status("Prayer request error: "+e.message);}};
-window.requestToSpeak=async()=>{if(!currentUser)return status("Please log in first.");try{await addDoc(collection(db,"speakingRequests"),{uid:currentUser.uid,email:currentUser.email,message:$("speakMessage").value.trim(),status:"pending",createdAt:serverTimestamp()});$("speakStatus").textContent="Your request has been sent to the host.";status("Speaking request submitted.");}catch(e){status("Request error: "+e.message);}};
-window.loadRequests=async()=>{if(!currentIsAdmin)return status("Admin access required.");try{const snap=await getDocs(collection(db,"prayerRequests"));$("adminRequests").innerHTML="<h3>Prayer Requests</h3>";snap.forEach(d=>{const x=d.data(),el=document.createElement("div");el.className="item";el.innerHTML="<strong>"+safeText(x.email)+"</strong><p>"+safeText(x.message)+"</p><span class='tag'>"+safeText(x.status||"pending")+"</span>";if(x.status!=="prayed"){const b=document.createElement("button");b.textContent="MARK AS PRAYED";b.onclick=()=>markPrayed(d.id);el.appendChild(b);} $("adminRequests").appendChild(el);});}catch(e){status("Could not load prayer requests: "+e.message);}};
+window.sendPrayer=async()=>{if(!currentUser)return status("Please log in to submit a prayer request.");const message=$("prayerText").value.trim();if(!message)return status("Write your prayer request first.");try{await addDoc(collection(db,"prayerRequests"),{userId:currentUser.uid,message,status:"pending",createdAt:serverTimestamp()});$("prayerText").value="";status("Your prayer request has been submitted.");}catch(e){status("Prayer request error: "+e.message);}};
+window.requestToSpeak=async()=>{if(!currentUser)return status("Please log in first.");try{await addDoc(collection(db,"speakingRequests"),{userId:currentUser.uid,userName:(currentUser.email||"Member")+($("speakMessage").value.trim()?" — "+$("speakMessage").value.trim():""),status:"pending",createdAt:serverTimestamp()});$("speakStatus").textContent="Your request has been sent to the host.";status("Speaking request submitted.");}catch(e){status("Request error: "+e.message);}};
+window.loadRequests=async()=>{if(!currentIsAdmin)return status("Admin access required.");try{const snap=await getDocs(collection(db,"prayerRequests"));$("adminRequests").innerHTML="<h3>Prayer Requests</h3>";snap.forEach(d=>{const x=d.data(),el=document.createElement("div");el.className="item";el.innerHTML="<strong>Member UID: "+safeText(x.userId)+"</strong><p>"+safeText(x.message)+"</p><span class='tag'>"+safeText(x.status||"pending")+"</span>";if(x.status!=="prayed"){const b=document.createElement("button");b.textContent="MARK AS PRAYED";b.onclick=()=>markPrayed(d.id);el.appendChild(b);} $("adminRequests").appendChild(el);});}catch(e){status("Could not load prayer requests: "+e.message);}};
 window.markPrayed=async id=>{try{await updateDoc(doc(db,"prayerRequests",id),{status:"prayed"});loadRequests();}catch(e){status(e.message);}};
-window.loadSpeakingRequests=async()=>{if(!currentIsAdmin&&!currentIsHost)return status("Host access required.");try{const snap=await getDocs(collection(db,"speakingRequests"));const target=currentIsAdmin?"adminSpeaking":"hostSpeaking";$(target).innerHTML="<h3>Speaking Requests</h3>";snap.forEach(d=>{const x=d.data(),el=document.createElement("div");el.className="item";el.innerHTML="<strong>"+safeText(x.email)+"</strong><p>"+safeText(x.message||"No message")+"</p><span class='tag'>"+safeText(x.status||"pending")+"</span>";const b=document.createElement("button");b.textContent="MARK APPROVED";b.onclick=async()=>{try{await updateDoc(doc(db,"speakingRequests",d.id),{status:"approved"});loadSpeakingRequests();}catch(e){status(e.message);}};el.appendChild(b);$(target).appendChild(el);});}catch(e){status("Could not load speaking requests: "+e.message);}};
-window.makeHost=async()=>{if(!currentIsAdmin&&!currentIsHost)return status("Admin or Host access required.");const email=$("hostEmail").value.trim().toLowerCase();if(!email)return status("Enter member email.");try{const users=await getDocs(query(collection(db,"users"),where("email","==",email)));if(users.empty)return status("Member profile not found. Ask the member to log in once, then try again.");const u=users.docs[0];await setDoc(doc(db,"hosts",u.id),{uid:u.id,email,assignedBy:currentUser.uid,createdAt:serverTimestamp()});status("Host role assigned.");}catch(e){status("Assign host error: "+e.message);}};
-window.removeHost=async()=>{if(!currentIsAdmin)return status("Only Admin can remove a Host.");const email=$("hostEmail").value.trim().toLowerCase();if(!email)return status("Enter host email.");try{const snap=await getDocs(query(collection(db,"hosts"),where("email","==",email)));if(snap.empty)return status("Host not found.");for(const d of snap.docs)await deleteDoc(d.ref);status("Host role removed.");}catch(e){status("Remove host error: "+e.message);}};
-window.loadHosts=async()=>{if(!currentIsAdmin)return status("Admin access required.");try{const snap=await getDocs(collection(db,"hosts"));$("hostList").innerHTML="<h3>Current Hosts</h3>";snap.forEach(d=>{const el=document.createElement("div");el.className="item";el.textContent=d.data().email||d.id;$("hostList").appendChild(el);});}catch(e){status(e.message);}};
+window.loadSpeakingRequests=async()=>{if(!currentIsAdmin&&!currentIsHost)return status("Host access required.");try{const snap=await getDocs(collection(db,"speakingRequests"));const target=currentIsAdmin?"adminSpeaking":"hostSpeaking";$(target).innerHTML="<h3>Speaking Requests</h3>";snap.forEach(d=>{const x=d.data(),el=document.createElement("div");el.className="item";el.innerHTML="<strong>"+safeText(x.userName||x.userId||"Member")+"</strong><span class='tag'>"+safeText(x.status||"pending")+"</span>";const b=document.createElement("button");b.textContent="MARK APPROVED";b.onclick=async()=>{try{await updateDoc(doc(db,"speakingRequests",d.id),{status:"approved"});loadSpeakingRequests();}catch(e){status(e.message);}};el.appendChild(b);$(target).appendChild(el);});}catch(e){status("Could not load speaking requests: "+e.message);}};
+window.makeHost=async()=>{if(!currentIsAdmin&&!currentIsHost)return status("Admin or Host access required.");const memberId=$("hostEmail").value.trim();if(!memberId)return status("Enter the member UID.");if(memberId===ADMIN_UID)return status("Admin already has full permissions.");try{await setDoc(doc(db,"hosts",memberId),{userId:memberId,userName:"Host",role:"host",createdBy:currentUser.uid,createdAt:serverTimestamp()});status("Host role assigned successfully.");}catch(e){status("Assign host error: "+e.message);}};
+window.removeHost=async()=>{if(!currentIsAdmin)return status("Only Admin can remove a Host.");const memberId=$("hostEmail").value.trim();if(!memberId)return status("Enter the Host UID.");try{await deleteDoc(doc(db,"hosts",memberId));status("Host role removed.");}catch(e){status("Remove host error: "+e.message);}};
+window.loadHosts=async()=>{if(!currentIsAdmin)return status("Admin access required.");try{const snap=await getDocs(collection(db,"hosts"));$("hostList").innerHTML="<h3>Current Hosts</h3>";snap.forEach(d=>{const el=document.createElement("div");el.className="item";el.textContent=(d.data().userName||"Host")+" — UID: "+d.id;$("hostList").appendChild(el);});}catch(e){status(e.message);}};
 
 window.createScheduledMeeting=async()=>{
  if(!currentUser||(!currentIsAdmin&&!currentIsHost))return status("Only Admin or Host can schedule meetings.");
