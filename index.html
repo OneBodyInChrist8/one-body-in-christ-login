@@ -759,3 +759,31 @@ auth.onAuthStateChanged(async user => {
       } catch (e) {
         console.error("Host check failed:", e);
     
+    }
+
+    document.getElementById("adminBox").classList.toggle("hidden", !currentIsAdmin);
+
+    document.getElementById("hostTools").classList.toggle(
+      "hidden",
+      !(currentIsAdmin || currentIsHost)
+    );
+  }
+});
+
+// MEETING LINK AUTO FILL
+
+window.addEventListener("load", function() {
+  const params = new URLSearchParams(window.location.search);
+  const meeting = params.get("meeting");
+
+  if (meeting) {
+    const meetingId = meeting.trim().replace(/\s/g, "").toUpperCase();
+
+    document.getElementById("guestMeetingId").value = meetingId;
+    document.getElementById("meetingIdInput").value = meetingId;
+  }
+});
+
+</script>
+</body>
+</html>
