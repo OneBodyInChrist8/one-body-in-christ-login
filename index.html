@@ -257,6 +257,74 @@ window.loadScheduledMeetings=async()=>{
  }catch(e){list.textContent="Could not load schedules: "+e.message;}
 };
 window.deleteScheduledMeeting=async id=>{if(!confirm("Delete this scheduled meeting?"))return;try{await deleteDoc(doc(db,"scheduledMeetings",id));status("Schedule deleted.");loadScheduledMeetings();}catch(e){status("Delete error: "+e.message);}};
+  
+window.makeCoHost = async () => {
+  if (!currentIsAdmin) return status("Only Admin can assign Co-Hosts.");
+
+  const memberId = $("coHostUID").value.trim();
+  if (!memberId) return status("Enter the Member UID.");
+
+  if (memberId === ADMIN_UID) {
+    return status("Admin already has full permissions.");
+  }
+
+  try {
+    await setDoc(doc(db, "coHosts", memberId), {
+      userId: memberId,
+      userName: "Permanent Co-Host",
+      role: "cohost",
+      createdBy: currentUser.uid,
+      createdAt: serverTimestamp()
+    });
+
+    status("Permanent Co-Host assigned successfully.");
+    $("coHostUID").value = "";
+    loadCoHosts();
+  } catch (e) {
+    status("Co-Host error: " + e.message);
+  }
+};
+
+window.removeCoHost = async () => {
+  if (!currentIsAdmin) return status("Only Admin can remove Co-Hosts.");
+
+  const memberId = $("coHostUID").value.trim();
+  if (!memberId) return status("Enter the Co-Host UID.");
+
+  if (!confirm("Remove this Permanent Co-Host?")) return;
+
+  try {
+    await deleteDoc(doc(db, "coHosts", memberId));
+    status("Co-Host removed successfully.");
+    loadCoHosts();
+  } catch (e) {
+    status("Remove error: " + e.message);
+  }
+};
+
+window.loadCoHosts = async () => {
+  if (!currentIsAdmin) return status("Admin access required.");
+
+  try {
+    const snap = await getDocs(collection(db, "coHosts"));
+    $("coHostList").innerHTML = "<h3>Permanent Co-Hosts</h3>";
+
+    if (snap.empty) {
+      $("coHostList").textContent = "No Co-Hosts assigned yet.";
+      return;
+    }
+
+    snap.forEach(d => {
+      const el = document.createElement("div");
+      el.className = "item";
+      el.textContent = "Permanent Co-Host — UID: " + d.id;
+      $("coHostList").appendChild(el);
+    });
+  } catch (e) {
+    status("Could not load Co-Hosts: " + e.message);
+  }
+};
+  
 const params=new URLSearchParams(location.search);const meetingParam=params.get("meeting");if(meetingParam){$("guestMeetingId").value=meetingParam;$("meetingIdInput").value=meetingParam;}
 </script>
 </body>
