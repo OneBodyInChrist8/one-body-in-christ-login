@@ -4,6 +4,7 @@
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ONE BODY IN CHRIST</title>
+
 <style>
 body{font-family:Arial;background:#f0f2f7;text-align:center;padding:15px}
 .box{background:white;max-width:550px;margin:25px auto;padding:22px;border-radius:16px}
@@ -16,10 +17,28 @@ button{background:#194477;color:white;border:0;cursor:pointer}
 .meeting-id{font-size:24px;overflow-wrap:anywhere;color:#194477}
 </style>
 </head>
+
 <body>
 
 <div class="box">
 <h1>ONE BODY IN CHRIST</h1>
+
+<!-- GUEST JOIN SYSTEM -->
+
+<div id="guestJoinBox">
+<hr>
+<h2>JOIN AS GUEST</h2>
+<p class="small">Join a meeting without creating an account.</p>
+
+<input id="guestName" type="text" placeholder="Enter Your Name">
+<input id="guestMeetingId" type="text" placeholder="Enter Meeting ID">
+
+<button onclick="guestJoinMeeting()">JOIN MEETING</button>
+<p id="guestMessage"></p>
+<hr>
+</div>
+
+<!-- MEMBER LOGIN -->
 
 <div id="loginBox">
 <h2>Member Login</h2>
@@ -30,7 +49,10 @@ button{background:#194477;color:white;border:0;cursor:pointer}
 <p id="message"></p>
 </div>
 
+<!-- MEMBER DASHBOARD -->
+
 <div id="dashboard" class="hidden">
+
 <h2>Member Dashboard</h2>
 <p id="welcome"></p>
 
@@ -51,16 +73,8 @@ button{background:#194477;color:white;border:0;cursor:pointer}
 <button onclick="joinMeeting()">JOIN MEETING</button>
 </div>
 
-<div id="meetingBox" class="hidden">
-<h2>ONE BODY IN CHRIST LIVE</h2>
-<p>Meeting ID: <strong id="activeMeetingDisplay"></strong></p>
-<div id="jitsi-container" style="width:100%;height:500px;"></div>
-<button onclick="requestToSpeak()">REQUEST TO SPEAK</button>
-<p id="speakStatus"></p>
-<button onclick="closeMeeting()">CLOSE MEETING</button>
-</div>
-
 <hr>
+
 <button onclick="showPrayer()">PRAYER REQUEST</button>
 
 <div id="prayerBox" class="hidden">
@@ -89,6 +103,7 @@ button{background:#194477;color:white;border:0;cursor:pointer}
 <div id="hostTools" class="hidden">
 <hr>
 <h2>HOST CONTROL</h2>
+
 <h3>Make a Member Host</h3>
 <input id="newHostUID" placeholder="Enter Member UID">
 <input id="newHostName" placeholder="Enter Member Name">
@@ -102,6 +117,24 @@ button{background:#194477;color:white;border:0;cursor:pointer}
 
 <button onclick="logout()">LOGOUT</button>
 </div>
+
+<!-- VIDEO MEETING AREA -->
+
+<div id="meetingBox" class="box hidden">
+<h2>ONE BODY IN CHRIST LIVE</h2>
+<p>Meeting ID: <strong id="activeMeetingDisplay"></strong></p>
+
+<div id="jitsi-container" style="width:100%;height:500px;"></div>
+
+<button id="speakButton" onclick="requestToSpeak()">REQUEST TO SPEAK</button>
+<p id="speakStatus"></p>
+<p id="guestMeetingNotice" class="small hidden">
+You joined as a Guest. Please contact the Host for speaking permission.
+</p>
+
+<button onclick="closeMeeting()">CLOSE MEETING</button>
+</div>
+
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -110,6 +143,7 @@ button{background:#194477;color:white;border:0;cursor:pointer}
 <script src="https://meet.jit.si/external_api.js"></script>
 
 <script>
+
 const firebaseConfig = {
   apiKey: "AIzaSyDHtGZN-zKoXkC3ChgqTPvKYjQ8jMLF5Z8",
   authDomain: "onebodyinchrist-a5066.firebaseapp.com",
@@ -131,6 +165,7 @@ let speakingRequestUnsubscribe = null;
 let currentIsAdmin = false;
 let currentIsHost = false;
 let activeMeetingId = "";
+let guestMode = false;
 
 // ACCOUNT
 
@@ -161,7 +196,7 @@ function logout() {
   auth.signOut();
 }
 
-// MEETING SYSTEM
+// MEETING ID
 
 function generateMeetingId() {
   const bytes = new Uint8Array(6);
@@ -172,6 +207,8 @@ function generateMeetingId() {
     .join("")
     .toUpperCase();
 }
+
+// CREATE MEETING
 
 function createMeeting() {
   if (!auth.currentUser) {
@@ -185,8 +222,10 @@ function createMeeting() {
   document.getElementById("meetingIdInput").value = meetingId;
   document.getElementById("meetingInfo").classList.remove("hidden");
 
-  startMeeting(meetingId);
+  startMeeting(meetingId, auth.currentUser.email || "Member", false);
 }
+
+// MEMBER JOIN
 
 function joinMeeting() {
   if (!auth.currentUser) {
@@ -202,10 +241,48 @@ function joinMeeting() {
     return;
   }
 
-  startMeeting(meetingId);
+  startMeeting(meetingId, auth.currentUser.email || "Member", false);
 }
 
-function startMeeting(meetingId) {
+// GUEST JOIN
+
+function guestJoinMeeting() {
+  const name = document.getElementById("guestName").value.trim();
+
+  const meetingId = document.getElementById("guestMeetingId")
+    .value.trim().replace(/\s/g,"").toUpperCase();
+
+  const output = document.getElementById("guestMessage");
+
+  if (!name) {
+    output.innerText = "Please enter your name.";
+    return;
+  }
+
+  if (name.length > 40) {
+    output.innerText = "Name must be 40 characters or less.";
+    return;
+  }
+
+  if (!/^[A-F0-9]{12}$/.test(meetingId)) {
+    output.innerText = "Please enter a valid 12-character Meeting ID.";
+    return;
+  }
+
+  if (typeof JitsiMeetExternalAPI === "undefined") {
+    output.innerText = "Video service did not load. Please refresh.";
+    return;
+  }
+
+  output.innerText = "Joining meeting...";
+
+  startMeeting(meetingId, name, true);
+}
+
+// START VIDEO MEETING
+
+function startMeeting(meetingId, displayName, isGuest) {
+
   if (typeof JitsiMeetExternalAPI === "undefined") {
     alert("Video meeting service did not load. Please refresh and try again.");
     return;
@@ -217,11 +294,19 @@ function startMeeting(meetingId) {
   }
 
   activeMeetingId = meetingId;
+  guestMode = isGuest;
 
   document.getElementById("meetingBox").classList.remove("hidden");
   document.getElementById("activeMeetingDisplay").innerText = meetingId;
   document.getElementById("jitsi-container").innerHTML = "";
   document.getElementById("speakStatus").innerText = "";
+
+  document.getElementById("speakButton").classList.toggle("hidden", isGuest);
+  document.getElementById("guestMeetingNotice").classList.toggle("hidden", !isGuest);
+
+  if (isGuest) {
+    document.getElementById("guestMessage").innerText = "";
+  }
 
   try {
     jitsiApi = new JitsiMeetExternalAPI("meet.jit.si", {
@@ -229,17 +314,22 @@ function startMeeting(meetingId) {
       parentNode: document.getElementById("jitsi-container"),
       width: "100%",
       height: 500,
+
       userInfo: {
-        displayName: auth.currentUser.email || "Member"
+        displayName: displayName
       },
+
       configOverwrite: {
         prejoinPageEnabled: true
       }
     });
+
   } catch (e) {
     alert("Meeting could not open: " + e.message);
   }
 }
+
+// SHARE MEETING LINK
 
 async function shareMeeting() {
   const meetingId = document.getElementById("meetingIdDisplay").innerText;
@@ -280,6 +370,8 @@ async function shareMeeting() {
   }
 }
 
+// CLOSE MEETING
+
 function closeMeeting() {
   if (jitsiApi) {
     jitsiApi.dispose();
@@ -289,7 +381,11 @@ function closeMeeting() {
   document.getElementById("jitsi-container").innerHTML = "";
   document.getElementById("meetingBox").classList.add("hidden");
   document.getElementById("speakStatus").innerText = "";
+  document.getElementById("guestMeetingNotice").classList.add("hidden");
+  document.getElementById("speakButton").classList.remove("hidden");
+
   activeMeetingId = "";
+  guestMode = false;
 }
 
 // PRAYER REQUEST
@@ -323,75 +419,9 @@ async function sendPrayer() {
 
     document.getElementById("prayer").value = "";
     output.innerText = "Your prayer request was sent successfully. God bless you!";
+
   } catch (e) {
     output.innerText = "Could not send request: " + e.message;
-  }
-}
-
-async function loadRequests() {
-  const area = document.getElementById("requests");
-  area.textContent = "Loading prayer requests...";
-
-  if (!auth.currentUser || auth.currentUser.uid !== ADMIN_UID) {
-    area.textContent = "Admin access only.";
-    return;
-  }
-
-  try {
-    const snapshot = await db.collection("prayerRequests").get();
-    area.replaceChildren();
-
-    if (snapshot.empty) {
-      area.textContent = "No prayer requests yet.";
-      return;
-    }
-
-    snapshot.forEach(doc => {
-      const data = doc.data();
-      const card = document.createElement("div");
-      card.className = "request";
-
-      const message = document.createElement("p");
-      message.textContent = data.message || "(No message)";
-      card.appendChild(message);
-
-      const status = document.createElement("p");
-      status.className = "small";
-      status.textContent = "Status: " + (data.status || "unknown");
-      card.appendChild(status);
-
-      const user = document.createElement("p");
-      user.className = "small";
-      user.textContent = "Member UID: " + (data.userId || "Not available");
-      card.appendChild(user);
-
-      if (data.status !== "prayed") {
-        const btn = document.createElement("button");
-        btn.textContent = "MARK AS PRAYED";
-        btn.onclick = () => markPrayed(doc.id);
-        card.appendChild(btn);
-      }
-
-      area.appendChild(card);
-    });
-  } catch (e) {
-    area.textContent = "Error: " + e.message;
-  }
-}
-
-async function markPrayed(id) {
-  if (!auth.currentUser || auth.currentUser.uid !== ADMIN_UID) {
-    alert("Admin access only.");
-    return;
-  }
-
-  try {
-    await db.collection("prayerRequests").doc(id).update({
-      status: "prayed"
-    });
-    loadRequests();
-  } catch (e) {
-    alert("Could not update: " + e.message);
   }
 }
 
@@ -439,8 +469,81 @@ async function requestToSpeak() {
       }, error => {
         output.innerText = "Status error: " + error.message;
       });
+
   } catch (e) {
     output.innerText = "Could not send request: " + e.message;
+  }
+}
+
+// ADMIN VIEW PRAYER REQUESTS
+
+async function loadRequests() {
+  const area = document.getElementById("requests");
+  area.textContent = "Loading prayer requests...";
+
+  if (!auth.currentUser || auth.currentUser.uid !== ADMIN_UID) {
+    area.textContent = "Admin access only.";
+    return;
+  }
+
+  try {
+    const snapshot = await db.collection("prayerRequests").get();
+    area.replaceChildren();
+
+    if (snapshot.empty) {
+      area.textContent = "No prayer requests yet.";
+      return;
+    }
+
+    snapshot.forEach(doc => {
+      const data = doc.data();
+      const card = document.createElement("div");
+      card.className = "request";
+
+      const message = document.createElement("p");
+      message.textContent = data.message || "(No message)";
+      card.appendChild(message);
+
+      const status = document.createElement("p");
+      status.className = "small";
+      status.textContent = "Status: " + (data.status || "unknown");
+      card.appendChild(status);
+
+      const user = document.createElement("p");
+      user.className = "small";
+      user.textContent = "Member UID: " + (data.userId || "Not available");
+      card.appendChild(user);
+
+      if (data.status !== "prayed") {
+        const btn = document.createElement("button");
+        btn.textContent = "MARK AS PRAYED";
+        btn.onclick = () => markPrayed(doc.id);
+        card.appendChild(btn);
+      }
+
+      area.appendChild(card);
+    });
+
+  } catch (e) {
+    area.textContent = "Error: " + e.message;
+  }
+}
+
+async function markPrayed(id) {
+  if (!auth.currentUser || auth.currentUser.uid !== ADMIN_UID) {
+    alert("Admin access only.");
+    return;
+  }
+
+  try {
+    await db.collection("prayerRequests").doc(id).update({
+      status: "prayed"
+    });
+
+    loadRequests();
+
+  } catch (e) {
+    alert("Could not update: " + e.message);
   }
 }
 
@@ -496,6 +599,7 @@ async function loadSpeakingRequests() {
 
       area.appendChild(card);
     });
+
   } catch (e) {
     area.textContent = "Error: " + e.message;
   }
@@ -513,7 +617,9 @@ async function setSpeakingStatus(id, status) {
     await db.collection("speakingRequests").doc(id).update({
       status: status
     });
+
     loadSpeakingRequests();
+
   } catch (e) {
     alert("Could not update request: " + e.message);
   }
@@ -549,7 +655,9 @@ async function makeHost() {
     output.innerText = "Member successfully made a HOST!";
     document.getElementById("newHostUID").value = "";
     document.getElementById("newHostName").value = "";
+
     loadHosts();
+
   } catch (e) {
     output.innerText = "Could not make Host: " + e.message;
   }
@@ -598,12 +706,13 @@ async function loadHosts() {
 
       area.appendChild(card);
     });
+
   } catch (e) {
     area.textContent = "Error: " + e.message;
   }
 }
 
-// REMOVE HOST - ADMIN ONLY
+// REMOVE HOST
 
 async function removeHost(uid) {
   if (!auth.currentUser || !currentIsAdmin) {
@@ -617,6 +726,7 @@ async function removeHost(uid) {
     await db.collection("hosts").doc(uid).delete();
     alert("Host removed successfully.");
     loadHosts();
+
   } catch (e) {
     alert("Could not remove Host: " + e.message);
   }
@@ -625,6 +735,7 @@ async function removeHost(uid) {
 // LOGIN STATE AND ROLE CHECK
 
 auth.onAuthStateChanged(async user => {
+
   document.getElementById("loginBox").classList.toggle("hidden", !!user);
   document.getElementById("dashboard").classList.toggle("hidden", !user);
 
@@ -635,7 +746,9 @@ auth.onAuthStateChanged(async user => {
   document.getElementById("hostTools").classList.add("hidden");
 
   if (user) {
-    document.getElementById("welcome").textContent = "Welcome, " + user.email;
+
+    document.getElementById("welcome").textContent =
+      "Welcome, " + (user.email || "Member");
 
     currentIsAdmin = user.uid === ADMIN_UID;
 
@@ -645,32 +758,4 @@ auth.onAuthStateChanged(async user => {
         currentIsHost = hostDoc.exists && hostDoc.data().role === "host";
       } catch (e) {
         console.error("Host check failed:", e);
-      }
-    }
-
-    document.getElementById("adminBox").classList.toggle("hidden", !currentIsAdmin);
-
-    document.getElementById("hostTools").classList.toggle(
-      "hidden",
-      !currentIsAdmin && !currentIsHost
-    );
-
-    // If user opened a shared meeting link, fill in its ID.
-    const sharedMeetingId = new URLSearchParams(window.location.search)
-      .get("meeting");
-
-    if (sharedMeetingId && /^[A-Fa-f0-9]{12}$/.test(sharedMeetingId)) {
-      document.getElementById("meetingIdInput").value =
-        sharedMeetingId.toUpperCase();
-    }
-
-  } else {
-    closeMeeting();
-    document.getElementById("meetingBox").classList.add("hidden");
-    document.getElementById("prayerBox").classList.add("hidden");
-  }
-});
-</script>
-
-</body>
-</html>
+    
