@@ -14,6 +14,13 @@ button:disabled{opacity:.6}
 .request{background:#f1f3f7;padding:12px;margin:12px 0;border-radius:10px;text-align:left;overflow-wrap:anywhere}
 .small{font-size:13px;color:#555}
 .meeting-id{font-size:24px;overflow-wrap:anywhere;color:#194477}
+.host-panel{border:2px solid #194477;border-radius:12px;padding:14px;margin:16px 0;text-align:left}
+.participant-row{background:#f1f3f7;padding:10px;border-radius:9px;margin:9px 0}
+.participant-name{font-weight:bold;overflow-wrap:anywhere}
+.action-row{display:flex;gap:8px}
+.action-row button{flex:1}
+.danger{background:#b3261e}
+.status{font-size:13px;color:#555;min-height:18px}
 </style>
 </head>
 <body>
@@ -96,6 +103,17 @@ button:disabled{opacity:.6}
 <h2>ONE BODY IN CHRIST LIVE</h2>
 <p>Meeting ID: <strong id="activeMeetingDisplay"></strong></p>
 <div id="jitsi-container" style="width:100%;height:500px;"></div>
+
+<div id="hostModerationPanel" class="host-panel hidden">
+  <h3>HOST CONTROL PANEL</h3>
+  <p class="small">These controls work only when Jitsi confirms that you are a meeting moderator.</p>
+  <button class="danger" onclick="hostMuteAll()">MUTE ALL PARTICIPANTS</button>
+  <h3>PARTICIPANTS</h3>
+  <button onclick="refreshParticipants()">REFRESH PARTICIPANTS</button>
+  <div id="participantList"></div>
+  <p id="moderationStatus" class="status" role="status"></p>
+</div>
+
 <button id="speakButton" onclick="requestToSpeak()">REQUEST TO SPEAK</button>
 <p id="speakStatus"></p>
 <p id="guestMeetingNotice" class="small hidden">You joined as a Guest. Please contact the Host for speaking permission.</p>
@@ -127,16 +145,18 @@ let currentIsAdmin = false;
 let currentIsHost = false;
 let activeMeetingId = "";
 let guestMode = false;
+let localJitsiRole = "unknown";
+let localJitsiId = null;
+let jitsiParticipants = [];
 
 try {
   firebase.initializeApp(firebaseConfig);
   auth = firebase.auth();
   db = firebase.firestore();
 } catch (e) {
-  showMessage("message", "Firebase could not start: " + e.message);
   console.error("Firebase initialization failed:", e);
+  showMessage("message", "Firebase could not start: " + e.message);
 }
-
 
 function showMessage(id, message) {
   const el = document.getElementById(id);
@@ -146,14 +166,8 @@ function showMessage(id, message) {
 function createAccount() {
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
-  if (!email || !password) {
-    showMessage("message", "Please enter your email address and password.");
-    return;
-  }
-  if (!auth) {
-    showMessage("message", "Login service is not ready. Please refresh the page.");
-    return;
-  }
+  if (!email || !password) return showMessage("message", "Please enter your email address and password.");
+  if (!auth) return showMessage("message", "Login service is not ready. Please refresh the page.");
   showMessage("message", "Creating your account...");
   auth.createUserWithEmailAndPassword(email, password)
     .then(() => showMessage("message", "Account created successfully."))
@@ -163,14 +177,8 @@ function createAccount() {
 function login() {
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
-  if (!email || !password) {
-    showMessage("message", "Please enter your email address and password.");
-    return;
-  }
-  if (!auth) {
-    showMessage("message", "Login service is not ready. Please refresh the page.");
-    return;
-  }
+  if (!email || !password) return showMessage("message", "Please enter your email address and password.");
+  if (!auth) return showMessage("message", "Login service is not ready. Please refresh the page.");
   showMessage("message", "Logging in...");
   auth.signInWithEmailAndPassword(email, password)
     .catch(e => showMessage("message", "Login failed: " + e.message));
@@ -192,10 +200,7 @@ function generateMeetingId() {
 }
 
 function createMeeting() {
-  if (!auth || !auth.currentUser) {
-    alert("Please login first.");
-    return;
-  }
+  if (!auth || !auth.currentUser) return alert("Please login first.");
   const meetingId = generateMeetingId();
   document.getElementById("meetingIdDisplay").innerText = meetingId;
   document.getElementById("meetingIdInput").value = meetingId;
@@ -204,15 +209,9 @@ function createMeeting() {
 }
 
 function joinMeeting() {
-  if (!auth || !auth.currentUser) {
-    alert("Please login first.");
-    return;
-  }
+  if (!auth || !auth.currentUser) return alert("Please login first.");
   const meetingId = document.getElementById("meetingIdInput").value.trim().replace(/\s/g,"").toUpperCase();
-  if (!/^[A-F0-9]{12}$/.test(meetingId)) {
-    alert("Please enter a valid 12-character Meeting ID.");
-    return;
-  }
+  if (!/^[A-F0-9]{12}$/.test(meetingId)) return alert("Please enter a valid 12-character Meeting ID.");
   startMeeting(meetingId, auth.currentUser.email || "Member", false);
 }
 
@@ -238,13 +237,20 @@ function startMeeting(meetingId, displayName, isGuest) {
   }
   activeMeetingId = meetingId;
   guestMode = isGuest;
+  localJitsiRole = "unknown";
+  localJitsiId = null;
+  jitsiParticipants = [];
   document.getElementById("meetingBox").classList.remove("hidden");
   document.getElementById("activeMeetingDisplay").innerText = meetingId;
   document.getElementById("jitsi-container").innerHTML = "";
   document.getElementById("speakStatus").innerText = "";
+  document.getElementById("moderationStatus").innerText = "";
+  document.getElementById("participantList").replaceChildren();
+  document.getElementById("hostModerationPanel").classList.add("hidden");
   document.getElementById("speakButton").classList.toggle("hidden", isGuest);
   document.getElementById("guestMeetingNotice").classList.toggle("hidden", !isGuest);
   if (isGuest) showMessage("guestMessage", "");
+
   try {
     jitsiApi = new JitsiMeetExternalAPI("meet.jit.si", {
       roomName: "ONEBODYINCHRIST-" + meetingId,
@@ -254,8 +260,131 @@ function startMeeting(meetingId, displayName, isGuest) {
       userInfo: { displayName: displayName },
       configOverwrite: { prejoinPageEnabled: true }
     });
+
+    jitsiApi.addEventListener("videoConferenceJoined", event => {
+      localJitsiId = event.id || null;
+      refreshParticipants();
+    });
+    jitsiApi.addEventListener("participantRoleChanged", event => {
+      if (event.id && localJitsiId && event.id !== localJitsiId) return;
+      localJitsiRole = event.role || "unknown";
+      updateHostPanelVisibility();
+      refreshParticipants();
+    });
+    jitsiApi.addEventListener("participantJoined", () => refreshParticipants());
+    jitsiApi.addEventListener("participantLeft", () => refreshParticipants());
+    jitsiApi.addEventListener("videoConferenceLeft", () => {
+      localJitsiRole = "unknown";
+      localJitsiId = null;
+      updateHostPanelVisibility();
+    });
   } catch (e) {
     alert("Meeting could not open: " + e.message);
+  }
+}
+
+function updateHostPanelVisibility() {
+  const panel = document.getElementById("hostModerationPanel");
+  const isModerator = localJitsiRole === "moderator";
+  panel.classList.toggle("hidden", !isModerator || guestMode);
+  if (!isModerator && !guestMode) {
+    showMessage("moderationStatus", "Host controls are available only after Jitsi confirms Moderator status.");
+  }
+  if (isModerator) {
+    showMessage("moderationStatus", "Moderator verified. Host controls are ready.");
+    refreshParticipants();
+  }
+}
+
+async function refreshParticipants() {
+  if (!jitsiApi || localJitsiRole !== "moderator") return;
+  try {
+    const roomsInfo = await jitsiApi.getRoomsInfo();
+    const mainRoom = (roomsInfo.rooms || []).find(room => room.isMainRoom) || (roomsInfo.rooms || [])[0];
+    jitsiParticipants = (mainRoom && mainRoom.participants ? mainRoom.participants : [])
+      .filter(p => p.id && p.id !== localJitsiId);
+    renderParticipants();
+  } catch (e) {
+    showMessage("moderationStatus", "Could not load participants: " + e.message);
+  }
+}
+
+function renderParticipants() {
+  const area = document.getElementById("participantList");
+  area.replaceChildren();
+  if (!jitsiParticipants.length) {
+    area.textContent = "No other participants are currently in the meeting.";
+    return;
+  }
+  jitsiParticipants.forEach(participant => {
+    const card = document.createElement("div");
+    card.className = "participant-row";
+    const name = document.createElement("div");
+    name.className = "participant-name";
+    name.textContent = participant.displayName || "Meeting participant";
+    const detail = document.createElement("div");
+    detail.className = "small";
+    detail.textContent = "Mic: " + (participant.audioMuted ? "Muted" : "On") +
+      " | Camera: " + (participant.videoMuted ? "Off" : "On");
+    const actions = document.createElement("div");
+    actions.className = "action-row";
+    const mute = document.createElement("button");
+    mute.textContent = "MUTE";
+    mute.onclick = () => hostMuteParticipant(participant.id);
+    const remove = document.createElement("button");
+    remove.textContent = "REMOVE";
+    remove.className = "danger";
+    remove.onclick = () => hostRemoveParticipant(participant.id, participant.displayName || "this participant");
+    actions.append(mute, remove);
+    card.append(name, detail, actions);
+    area.appendChild(card);
+  });
+}
+
+function requireModerator() {
+  if (!jitsiApi) {
+    showMessage("moderationStatus", "Please open a meeting first.");
+    return false;
+  }
+  if (localJitsiRole !== "moderator") {
+    showMessage("moderationStatus", "Jitsi has not confirmed Moderator rights for this account. Control not sent.");
+    return false;
+  }
+  return true;
+}
+
+function hostMuteAll() {
+  if (!requireModerator()) return;
+  try {
+    jitsiApi.executeCommand("muteEveryone", "audio");
+    showMessage("moderationStatus", "Mute All command sent to Jitsi.");
+  } catch (e) {
+    showMessage("moderationStatus", "Mute All failed: " + e.message);
+  }
+}
+
+function hostMuteParticipant(participantId) {
+  if (!requireModerator()) return;
+  if (!participantId) return;
+  try {
+    jitsiApi.executeCommand("muteRemoteParticipant", participantId, "audio");
+    showMessage("moderationStatus", "Mute command sent to Jitsi.");
+    setTimeout(refreshParticipants, 1200);
+  } catch (e) {
+    showMessage("moderationStatus", "Mute failed: " + e.message);
+  }
+}
+
+function hostRemoveParticipant(participantId, participantName) {
+  if (!requireModerator()) return;
+  if (!participantId) return;
+  if (!confirm("Remove " + participantName + " from this meeting?")) return;
+  try {
+    jitsiApi.executeCommand("kickParticipant", participantId);
+    showMessage("moderationStatus", "Remove command sent to Jitsi.");
+    setTimeout(refreshParticipants, 1500);
+  } catch (e) {
+    showMessage("moderationStatus", "Remove failed: " + e.message);
   }
 }
 
@@ -290,8 +419,13 @@ function closeMeeting() {
   document.getElementById("speakStatus").innerText = "";
   document.getElementById("guestMeetingNotice").classList.add("hidden");
   document.getElementById("speakButton").classList.remove("hidden");
+  document.getElementById("hostModerationPanel").classList.add("hidden");
+  document.getElementById("participantList").replaceChildren();
   activeMeetingId = "";
   guestMode = false;
+  localJitsiRole = "unknown";
+  localJitsiId = null;
+  jitsiParticipants = [];
 }
 
 function showPrayer() {
@@ -485,7 +619,6 @@ async function removeHost(uid) {
   }
 }
 
-/* FIXED: properly closed try/catch, non-admin check, user check and auth callback */
 if (auth) auth.onAuthStateChanged(async user => {
   document.getElementById("loginBox").classList.toggle("hidden", !!user);
   document.getElementById("dashboard").classList.toggle("hidden", !user);
@@ -497,7 +630,6 @@ if (auth) auth.onAuthStateChanged(async user => {
   if (user) {
     document.getElementById("welcome").textContent = "Welcome, " + (user.email || "Member");
     currentIsAdmin = user.uid === ADMIN_UID;
-
     if (!currentIsAdmin) {
       try {
         const hostDoc = await db.collection("hosts").doc(user.uid).get();
@@ -506,7 +638,6 @@ if (auth) auth.onAuthStateChanged(async user => {
         console.error("Host check failed:", e);
       }
     }
-
     document.getElementById("adminBox").classList.toggle("hidden", !currentIsAdmin);
     document.getElementById("hostTools").classList.toggle("hidden", !(currentIsAdmin || currentIsHost));
   }
@@ -521,8 +652,6 @@ window.addEventListener("load", function() {
     document.getElementById("meetingIdInput").value = meetingId;
   }
 });
-
-/* Show a clear message if the Firebase scripts/config cannot initialize. */
 </script>
 </body>
 </html>
