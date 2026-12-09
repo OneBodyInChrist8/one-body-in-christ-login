@@ -20,7 +20,7 @@ button.green{background:var(--green)}button:disabled{opacity:.5}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:130px}
 .hidden{display:none!important}.muted{color:#64748b;font-size:13px}.item{border:1px solid #dbe3ef;padding:12px;border-radius:10px;margin:9px 0}
 .item strong{color:var(--dark)}.tag{display:inline-block;background:#e7eef9;color:#174ea6;border-radius:20px;padding:4px 9px;font-size:12px}
-#jitsi-container{width:100%;height: min(70vh,650px);min-height:380px;background:#111;border-radius:10px;overflow:hidden}
+#jitsi-container{width:100%;height:min(70vh,650px);min-height:380px;background:#111;border-radius:10px;overflow:hidden}
 #jitsi-container iframe{width:100%;height:100%;border:0}
 #status{padding:10px;border-radius:8px;background:#e8f2ff;color:#174ea6;margin:10px 0;white-space:pre-wrap}
 hr{border:0;border-top:1px solid #e5eaf1;margin:16px 0}
@@ -33,19 +33,17 @@ hr{border:0;border-top:1px solid #e5eaf1;margin:16px 0}
 
 <section class="card" id="guestBox">
 <h2>Join Meeting as Guest</h2>
-<input id="guestName" placeholder="Your name">
+<input id="guestName" placeholder="Your name" autocomplete="name">
 <input id="guestMeetingId" placeholder="Meeting ID">
 <button class="green" onclick="guestJoinMeeting()">JOIN AS GUEST</button>
-  <button class="secondary" onclick="openPermanentRoom()">
-JOIN PERMANENT PRAYER ROOM
-  </button>
-<p class="muted">You can join a public meeting without creating an account.</p>
+<button class="secondary" onclick="openPermanentRoom()">JOIN PERMANENT PRAYER ROOM</button>
+<p class="muted">You can join a public meeting without creating an account. Public Jitsi rooms are not private; anyone with the room ID may be able to join.</p>
 </section>
 
 <section class="card" id="authBox">
 <h2>Member Login / Create Account</h2>
-<input id="email" type="email" placeholder="Email address">
-<input id="password" type="password" placeholder="Password (minimum 6 characters)">
+<input id="email" type="email" placeholder="Email address" autocomplete="email">
+<input id="password" type="password" placeholder="Password (minimum 6 characters)" autocomplete="current-password">
 <div class="row">
 <button onclick="login()">LOGIN</button>
 <button class="secondary" onclick="signup()">CREATE ACCOUNT</button>
@@ -57,9 +55,7 @@ JOIN PERMANENT PRAYER ROOM
 <p id="userInfo" class="muted"></p><p id="userUid" class="muted"></p>
 <div class="row">
 <button onclick="createMeeting()">CREATE LIVE MEETING</button>
-  <button class="green" onclick="openPermanentRoom()">
-JOIN PERMANENT MEETING ROOM
-  </button>
+<button class="green" onclick="openPermanentRoom()">JOIN PERMANENT MEETING ROOM</button>
 <button class="secondary" onclick="shareMeeting()">SHARE MEETING LINK</button>
 </div>
 <input id="meetingIdInput" placeholder="Enter Meeting ID to join">
@@ -78,7 +74,7 @@ JOIN PERMANENT MEETING ROOM
 <section class="card hidden" id="scheduleBox">
 <h2>Meeting Schedule</h2>
 <div id="scheduleCreate" class="hidden">
-<h3>Schedule a New Meeting (Admin / Host)</h3>
+<h3>Schedule a New Meeting (Admin / Host / Co-Host)</h3>
 <input id="scheduleTitle" placeholder="Meeting title">
 <div class="row"><input id="scheduleDate" type="date"><input id="scheduleTime" type="time"></div>
 <textarea id="scheduleDescription" placeholder="Meeting details (optional)"></textarea>
@@ -96,7 +92,7 @@ JOIN PERMANENT MEETING ROOM
 <div class="item"><strong>Isaiah 41:10</strong><p>Fear not, for I am with you; be not dismayed, for I am your God.</p></div>
 </section>
 
-<section class="card hidden" id="prayerBox">
+  <section class="card hidden" id="prayerBox">
 <h2>Submit Prayer Request</h2>
 <textarea id="prayerText" placeholder="Write your prayer request here…"></textarea>
 <button onclick="sendPrayer()">SUBMIT PRAYER REQUEST</button>
@@ -119,20 +115,20 @@ JOIN PERMANENT MEETING ROOM
 <div id="adminSpeaking"></div>
 <hr>
 <h3>Assign / Remove Host</h3>
-<input id="hostEmail" type="email" placeholder="Member UID (Firebase User ID)">
+<input id="hostEmail" type="text" placeholder="Member UID (Firebase User ID)">
 <div class="row">
 <button onclick="makeHost()">MAKE MEMBER HOST</button>
 <button class="danger" onclick="removeHost()">REMOVE HOST</button>
 </div>
 <button class="secondary" onclick="loadHosts()">VIEW HOSTS</button>
 <div id="hostList"></div>
-  <hr>
+<hr>
 <h3>Permanent Co-Host Management</h3>
 <p class="muted">Assign trusted members as permanent Co-Hosts.</p>
 <input id="coHostUID" placeholder="Enter Member UID">
 <div class="row">
-  <button class="green" onclick="makeCoHost()">ADD PERMANENT CO-HOST</button>
-  <button class="danger" onclick="removeCoHost()">REMOVE CO-HOST</button>
+<button class="green" onclick="makeCoHost()">ADD PERMANENT CO-HOST</button>
+<button class="danger" onclick="removeCoHost()">REMOVE CO-HOST</button>
 </div>
 <div id="coHostList"></div>
 <button class="secondary" onclick="loadCoHosts()">VIEW CO-HOSTS</button>
@@ -140,7 +136,7 @@ JOIN PERMANENT MEETING ROOM
 
 <section class="card hidden" id="hostTools">
 <h2>Host Tools</h2>
-<p class="muted">Host permissions for the meeting schedule and meeting requests.</p>
+<p class="muted">Host permissions for the meeting schedule and speaking requests. These Firebase roles do not automatically grant Jitsi moderator privileges.</p>
 <button onclick="loadSpeakingRequests()">VIEW SPEAKING REQUESTS</button>
 <div id="hostSpeaking"></div>
 </section>
@@ -153,7 +149,8 @@ JOIN PERMANENT MEETING ROOM
 </div>
 <div id="jitsi-container"></div>
 <div id="hostControls" class="hidden">
-<h3>Meeting Host Controls</h3>
+<h3>Jitsi Moderator Controls</h3>
+<p class="muted">These controls appear only when Jitsi itself confirms that you are a moderator.</p>
 <div class="row">
 <button onclick="muteAll()">MUTE ALL</button>
 <button class="secondary" onclick="refreshParticipants()">REFRESH PARTICIPANTS</button>
@@ -163,7 +160,7 @@ JOIN PERMANENT MEETING ROOM
 </section>
 </main>
 
-<script src="https://meet.jit.si/external_api.js"></script>
+  <script src="https://meet.jit.si/external_api.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -179,7 +176,7 @@ const firebaseConfig = {
 };
 const ADMIN_UID = "ZMMVJGQDO7PgM96neKdoEJwRJVy1";
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
-let currentUser=null, currentIsAdmin=false, currentIsHost=false, currentHostRecord=null;
+let currentUser=null, currentIsAdmin=false, currentIsHost=false, currentIsRegularHost=false, currentHostRecord=null;
 let jitsiApi=null, localJitsiRole=false, currentMeetingId="", currentDisplayName="";
 
 const $ = id => document.getElementById(id);
@@ -188,187 +185,331 @@ function show(id,yes=true){$(id).classList.toggle("hidden",!yes);}
 window.togglePanel=(id)=>{show(id,$(id).classList.contains("hidden"));};
 function safeText(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function generateMeetingId(){return "OBC-"+Math.random().toString(36).slice(2,6).toUpperCase()+"-"+Math.random().toString(36).slice(2,6).toUpperCase();}
+
 window.login=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);status("Login successful.");}catch(e){status("Login error: "+e.message);}};
 window.signup=async()=>{try{await createUserWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);status("Account created successfully.");}catch(e){status("Create account error: "+e.message);}};
-window.logout=async()=>{await signOut(auth);status("You are logged out.");};
+window.logout=async()=>{
+  try {
+    if(jitsiApi){jitsiApi.dispose();jitsiApi=null;}
+    $("jitsi-container").innerHTML="";
+    currentMeetingId="";localJitsiRole=false;
+    await signOut(auth);
+    status("You are logged out.");
+  } catch(e) { status("Logout error: "+e.message); }
+};
+
 onAuthStateChanged(auth,async user=>{
- currentUser=user; currentIsAdmin=!!user&&user.uid===ADMIN_UID; currentIsHost=false; currentHostRecord=null;
- show("authBox",!user); show("dashboard",!!user); show("guestBox",true);
- if(!user){show("adminBox",false);show("hostTools",false);return;}
- $("userInfo").textContent="Signed in as "+user.email;
- $("userUid").textContent="Your Member UID: "+user.uid+" (share this with Admin if you need Host access)";
- try {
-  const hs = await getDoc(doc(db, "hosts", user.uid));
-
-  if (hs.exists()) {
-    currentIsHost = true;
-    currentHostRecord = hs.data();
+  currentUser=user;
+  currentIsAdmin=!!user&&user.uid===ADMIN_UID;
+  currentIsHost=false;currentIsRegularHost=false;currentHostRecord=null;
+  show("authBox",!user);show("dashboard",!!user);show("guestBox",true);
+  show("adminBox",false);show("hostTools",false);show("scheduleCreate",false);
+  if(!user){
+    ["scheduleBox","bibleBox","prayerBox","speakBox","meetingBox"].forEach(id=>show(id,false));
+    $("userInfo").textContent="";$("userUid").textContent="";
+    return;
   }
-
-  const cs = await getDoc(doc(db, "coHosts", user.uid));
-
-  if (cs.exists()) {
-    currentIsHost = true;
-    currentHostRecord = cs.data();
-  }
-
-} catch(e) {
-  console.warn("Host check:", e);
- }
- show("adminBox",currentIsAdmin);show("hostTools",currentIsHost&&!currentIsAdmin);
- if(currentIsAdmin||currentIsHost)show("scheduleCreate",true);
+  $("userInfo").textContent="Signed in as "+(user.email||"Member");
+  $("userUid").textContent="Your Member UID: "+user.uid+" (share this with Admin if you need Host access)";
+  try {
+    const hs=await getDoc(doc(db,"hosts",user.uid));
+    if(hs.exists()&&hs.data().role==="host"){
+      currentIsRegularHost=true;currentIsHost=true;currentHostRecord=hs.data();
+    }
+    const cs=await getDoc(doc(db,"coHosts",user.uid));
+    if(cs.exists()&&cs.data().role==="cohost"){
+      currentIsHost=true;
+      if(!currentHostRecord)currentHostRecord=cs.data();
+    }
+  } catch(e) { console.warn("Role check:",e);status("Signed in, but role check failed: "+e.message); }
+  show("adminBox",currentIsAdmin);
+  show("hostTools",currentIsHost&&!currentIsAdmin);
+  show("scheduleCreate",currentIsAdmin||currentIsHost);
 });
 
-window.createMeeting=()=>{const id=generateMeetingId();$("meetingIdInput").value=id;startMeeting(id,currentUser?.email||"Host",true);};
-window.joinMeeting=()=>{const id=$("meetingIdInput").value.trim();if(!id)return status("Please enter a Meeting ID.");if(!currentUser)return status("Please log in first.");startMeeting(id,currentUser.email,false);};
-window.guestJoinMeeting=()=>{const name=$("guestName").value.trim(),id=$("guestMeetingId").value.trim();if(!name||!id)return status("Enter your name and Meeting ID.");startMeeting(id,name,false);};
+window.createMeeting=()=>{
+  if(!currentUser)return status("Please log in first.");
+  const id=generateMeetingId();$("meetingIdInput").value=id;
+  startMeeting(id,currentUser.email||"Host",true);
+};
+window.joinMeeting=()=>{
+  const id=$("meetingIdInput").value.trim();
+  if(!id)return status("Please enter a Meeting ID.");
+  if(!currentUser)return status("Please log in first.");
+  startMeeting(id,currentUser.email||"Member",false);
+};
+window.guestJoinMeeting=()=>{
+  const name=$("guestName").value.trim(),id=$("guestMeetingId").value.trim();
+  if(!name||!id)return status("Enter your name and Meeting ID.");
+  startMeeting(id,name,false);
+};
 function startMeeting(id,name,created){
- if(jitsiApi){jitsiApi.dispose();jitsiApi=null;}
- currentMeetingId=id;currentDisplayName=name;localJitsiRole=false;
- show("meetingBox",true);$("meetingHeading").textContent="LIVE MEETING — "+id;
- $("jitsi-container").innerHTML="";
- const domain="meet.jit.si";
- jitsiApi=new JitsiMeetExternalAPI(domain,{roomName:id,parentNode:$("jitsi-container"),width:"100%",height:"100%",userInfo:{displayName:name},configOverwrite:{prejoinPageEnabled:true,disableDeepLinking:true},interfaceConfigOverwrite:{MOBILE_APP_PROMO:false,SHOW_JITSI_WATERMARK:false,SHOW_WATERMARK_FOR_GUESTS:false}});
- jitsiApi.addEventListener("videoConferenceJoined",e=>{localJitsiRole=!!e.isModerator;updateHostPanelVisibility();status("You joined meeting "+id+".");});
- jitsiApi.addEventListener("participantJoined",refreshParticipants);
- jitsiApi.addEventListener("participantLeft",refreshParticipants);
- jitsiApi.addEventListener("roleChanged",e=>{localJitsiRole=e.role==="moderator";updateHostPanelVisibility();});
- $("meetingBox").scrollIntoView({behavior:"smooth"});
+  if(!id||!name)return status("Meeting ID and display name are required.");
+  if(typeof window.JitsiMeetExternalAPI!=="function")return status("The meeting service did not load. Check your internet connection and refresh the page.");
+  if(jitsiApi){jitsiApi.dispose();jitsiApi=null;}
+  currentMeetingId=id;currentDisplayName=name;localJitsiRole=false;
+  show("meetingBox",true);$("meetingHeading").textContent="LIVE MEETING — "+id;
+  $("jitsi-container").innerHTML="";show("hostControls",false);$("participants").innerHTML="";
+  try {
+    jitsiApi=new window.JitsiMeetExternalAPI("meet.jit.si",{
+      roomName:id,parentNode:$("jitsi-container"),width:"100%",height:"100%",
+      userInfo:{displayName:name},
+      configOverwrite:{prejoinPageEnabled:true,disableDeepLinking:true},
+      interfaceConfigOverwrite:{MOBILE_APP_PROMO:false,SHOW_JITSI_WATERMARK:false,SHOW_WATERMARK_FOR_GUESTS:false}
+    });
+    jitsiApi.addEventListener("videoConferenceJoined",e=>{
+      localJitsiRole=!!e.isModerator;updateHostPanelVisibility();status("You joined meeting "+id+".");
+    });
+    jitsiApi.addEventListener("participantJoined",()=>refreshParticipants());
+    jitsiApi.addEventListener("participantLeft",()=>refreshParticipants());
+    jitsiApi.addEventListener("roleChanged",e=>{
+      localJitsiRole=e.role==="moderator";updateHostPanelVisibility();
+    });
+    $("meetingBox").scrollIntoView({behavior:"smooth"});
+  } catch(e) {
+    jitsiApi=null;status("Could not start the meeting: "+e.message);
+  }
 }
 function updateHostPanelVisibility(){show("hostControls",localJitsiRole);if(localJitsiRole)refreshParticipants();}
-window.closeMeeting=()=>{if(jitsiApi){jitsiApi.dispose();jitsiApi=null;}$("jitsi-container").innerHTML="";show("meetingBox",false);currentMeetingId="";};
-window.shareMeeting=async()=>{
- const id=currentMeetingId||$("meetingIdInput").value.trim()||$("guestMeetingId").value.trim();
- if(!id)return status("Create or enter a Meeting ID first.");
- const url=location.origin+location.pathname+"?meeting="+encodeURIComponent(id);
- const text="Join my ONE BODY IN CHRIST meeting. Meeting ID: "+id+"\n"+url;
- try{if(navigator.share)await navigator.share({title:"ONE BODY IN CHRIST Meeting",text,url});else{await navigator.clipboard.writeText(text);status("Meeting link copied. Share it with others.");}}catch(e){try{await navigator.clipboard.writeText(text);status("Meeting link copied.");}catch(_){status(text);}}
+window.closeMeeting=()=>{
+  if(jitsiApi){jitsiApi.dispose();jitsiApi=null;}
+  $("jitsi-container").innerHTML="";show("meetingBox",false);show("hostControls",false);
+  currentMeetingId="";localJitsiRole=false;$("participants").innerHTML="";
 };
-window.muteAll=()=>{if(!jitsiApi||!localJitsiRole)return status("Jitsi moderator permission is required.");jitsiApi.executeCommand("muteEveryone");};
-window.refreshParticipants=()=>{if(!jitsiApi)return;try{jitsiApi.getParticipantsInfo().then(list=>{const box=$("participants");box.innerHTML="";list.forEach(p=>{if(p.isLocal) return;const div=document.createElement("div");div.className="item";const name=document.createElement("strong");name.textContent=p.displayName||"Participant";div.appendChild(name);const b=document.createElement("button");b.className="secondary";b.textContent="Mute participant";b.onclick=()=>{if(localJitsiRole)jitsiApi.executeCommand("muteParticipant",p.participantId);};div.appendChild(b);const k=document.createElement("button");k.className="danger";k.textContent="Remove participant";k.onclick=()=>{if(localJitsiRole)jitsiApi.executeCommand("kickParticipant",p.participantId);};div.appendChild(k);box.appendChild(div);});}).catch(()=>{});}catch(e){}};
+window.shareMeeting=async()=>{
+  const id=currentMeetingId||$("meetingIdInput").value.trim()||$("guestMeetingId").value.trim();
+  if(!id)return status("Create or enter a Meeting ID first.");
+  const url=location.origin+location.pathname+"?meeting="+encodeURIComponent(id);
+  const text="Join my ONE BODY IN CHRIST meeting. Meeting ID: "+id+"\n"+url;
+  try {
+    if(navigator.share)await navigator.share({title:"ONE BODY IN CHRIST Meeting",text,url});
+    else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);status("Meeting link copied. Share it with others.");}
+    else status(text);
+  } catch(e) {
+    if(e.name!=="AbortError"){
+      try{await navigator.clipboard.writeText(text);status("Meeting link copied.");}
+      catch(_){status(text);}
+    }
+  }
+};
+  window.muteAll=()=>{
+  if(!jitsiApi||!localJitsiRole)return status("Jitsi moderator permission is required.");
+  try{jitsiApi.executeCommand("muteEveryone");}catch(e){status("Mute All failed: "+e.message);}
+};
+window.refreshParticipants=()=>{
+  if(!jitsiApi)return;
+  try{
+    jitsiApi.getParticipantsInfo().then(list=>{
+      const box=$("participants");box.innerHTML="";
+      list.forEach(p=>{
+        if(p.isLocal)return;
+        const div=document.createElement("div");div.className="item";
+        const name=document.createElement("strong");name.textContent=p.displayName||"Participant";div.appendChild(name);
+        const b=document.createElement("button");b.className="secondary";b.textContent="Mute participant";
+        b.onclick=()=>{if(localJitsiRole)jitsiApi.executeCommand("muteParticipant",p.participantId);else status("Jitsi moderator permission is required.");};
+        div.appendChild(b);
+        const k=document.createElement("button");k.className="danger";k.textContent="Remove participant";
+        k.onclick=()=>{if(localJitsiRole)jitsiApi.executeCommand("kickParticipant",p.participantId);else status("Jitsi moderator permission is required.");};
+        div.appendChild(k);box.appendChild(div);
+      });
+    }).catch(e=>status("Could not refresh participants: "+e.message));
+  }catch(e){status("Could not refresh participants: "+e.message);}
+};
 
-window.sendPrayer=async()=>{if(!currentUser)return status("Please log in to submit a prayer request.");const message=$("prayerText").value.trim();if(!message)return status("Write your prayer request first.");try{await addDoc(collection(db,"prayerRequests"),{userId:currentUser.uid,message,status:"pending",createdAt:serverTimestamp()});$("prayerText").value="";status("Your prayer request has been submitted.");}catch(e){status("Prayer request error: "+e.message);}};
-window.requestToSpeak=async()=>{if(!currentUser)return status("Please log in first.");try{await addDoc(collection(db,"speakingRequests"),{userId:currentUser.uid,userName:(currentUser.email||"Member")+($("speakMessage").value.trim()?" — "+$("speakMessage").value.trim():""),status:"pending",createdAt:serverTimestamp()});$("speakStatus").textContent="Your request has been sent to the host.";status("Speaking request submitted.");}catch(e){status("Request error: "+e.message);}};
-window.loadRequests=async()=>{if(!currentIsAdmin)return status("Admin access required.");try{const snap=await getDocs(collection(db,"prayerRequests"));$("adminRequests").innerHTML="<h3>Prayer Requests</h3>";snap.forEach(d=>{const x=d.data(),el=document.createElement("div");el.className="item";el.innerHTML="<strong>Member UID: "+safeText(x.userId)+"</strong><p>"+safeText(x.message)+"</p><span class='tag'>"+safeText(x.status||"pending")+"</span>";if(x.status!=="prayed"){const b=document.createElement("button");b.textContent="MARK AS PRAYED";b.onclick=()=>markPrayed(d.id);el.appendChild(b);} $("adminRequests").appendChild(el);});}catch(e){status("Could not load prayer requests: "+e.message);}};
-window.markPrayed=async id=>{try{await updateDoc(doc(db,"prayerRequests",id),{status:"prayed"});loadRequests();}catch(e){status(e.message);}};
-window.loadSpeakingRequests=async()=>{if(!currentIsAdmin&&!currentIsHost)return status("Host access required.");try{const snap=await getDocs(collection(db,"speakingRequests"));const target=currentIsAdmin?"adminSpeaking":"hostSpeaking";$(target).innerHTML="<h3>Speaking Requests</h3>";snap.forEach(d=>{const x=d.data(),el=document.createElement("div");el.className="item";el.innerHTML="<strong>"+safeText(x.userName||x.userId||"Member")+"</strong><span class='tag'>"+safeText(x.status||"pending")+"</span>";const b=document.createElement("button");b.textContent="MARK APPROVED";b.onclick=async()=>{try{await updateDoc(doc(db,"speakingRequests",d.id),{status:"approved"});loadSpeakingRequests();}catch(e){status(e.message);}};el.appendChild(b);$(target).appendChild(el);});}catch(e){status("Could not load speaking requests: "+e.message);}};
-window.makeHost=async()=>{if(!currentIsAdmin&&!currentIsHost)return status("Admin or Host access required.");const memberId=$("hostEmail").value.trim();if(!memberId)return status("Enter the member UID.");if(memberId===ADMIN_UID)return status("Admin already has full permissions.");try{await setDoc(doc(db,"hosts",memberId),{userId:memberId,userName:"Host",role:"host",createdBy:currentUser.uid,createdAt:serverTimestamp()});status("Host role assigned successfully.");}catch(e){status("Assign host error: "+e.message);}};
-window.removeHost=async()=>{if(!currentIsAdmin)return status("Only Admin can remove a Host.");const memberId=$("hostEmail").value.trim();if(!memberId)return status("Enter the Host UID.");try{await deleteDoc(doc(db,"hosts",memberId));status("Host role removed.");}catch(e){status("Remove host error: "+e.message);}};
-window.loadHosts=async()=>{if(!currentIsAdmin)return status("Admin access required.");try{const snap=await getDocs(collection(db,"hosts"));$("hostList").innerHTML="<h3>Current Hosts</h3>";snap.forEach(d=>{const el=document.createElement("div");el.className="item";el.textContent=(d.data().userName||"Host")+" — UID: "+d.id;$("hostList").appendChild(el);});}catch(e){status(e.message);}};
+window.sendPrayer=async()=>{
+  if(!currentUser)return status("Please log in to submit a prayer request.");
+  const message=$("prayerText").value.trim();
+  if(!message)return status("Write your prayer request first.");
+  try{
+    await addDoc(collection(db,"prayerRequests"),{userId:currentUser.uid,message,status:"pending",createdAt:serverTimestamp()});
+    $("prayerText").value="";status("Your prayer request has been submitted.");
+  }catch(e){status("Prayer request error: "+e.message);}
+};
+window.requestToSpeak=async()=>{
+  if(!currentUser)return status("Please log in first.");
+  try{
+    await addDoc(collection(db,"speakingRequests"),{
+      userId:currentUser.uid,
+      userName:(currentUser.email||"Member")+($("speakMessage").value.trim()?" — "+$("speakMessage").value.trim():""),
+      status:"pending",createdAt:serverTimestamp()
+    });
+    $("speakMessage").value="";$("speakStatus").textContent="Your request has been sent to the host.";
+    status("Speaking request submitted.");
+  }catch(e){status("Request error: "+e.message);}
+};
+window.loadRequests=async()=>{
+  if(!currentIsAdmin)return status("Admin access required.");
+  try{
+    const snap=await getDocs(collection(db,"prayerRequests"));$("adminRequests").innerHTML="<h3>Prayer Requests</h3>";
+    snap.forEach(d=>{
+      const x=d.data(),el=document.createElement("div");el.className="item";
+      el.innerHTML="<strong>Member UID: "+safeText(x.userId)+"</strong><p>"+safeText(x.message)+"</p><span class='tag'>"+safeText(x.status||"pending")+"</span>";
+      if(x.status!=="prayed"){
+        const b=document.createElement("button");b.textContent="MARK AS PRAYED";b.onclick=()=>markPrayed(d.id);el.appendChild(b);
+      }
+      $("adminRequests").appendChild(el);
+    });
+  }catch(e){status("Could not load prayer requests: "+e.message);}
+};
+window.markPrayed=async id=>{
+  if(!currentIsAdmin)return status("Admin access required.");
+  try{await updateDoc(doc(db,"prayerRequests",id),{status:"prayed"});loadRequests();}
+  catch(e){status("Could not update prayer request: "+e.message);}
+};
+window.loadSpeakingRequests=async()=>{
+  if(!currentIsAdmin&&!currentIsHost)return status("Host access required.");
+  try{
+    const snap=await getDocs(collection(db,"speakingRequests"));
+    const target=currentIsAdmin?"adminSpeaking":"hostSpeaking";$(target).innerHTML="<h3>Speaking Requests</h3>";
+    snap.forEach(d=>{
+      const x=d.data(),el=document.createElement("div");el.className="item";
+      el.innerHTML="<strong>"+safeText(x.userName||x.userId||"Member")+"</strong> <span class='tag'>"+safeText(x.status||"pending")+"</span>";
+      if(x.status!=="approved"){
+        const b=document.createElement("button");b.textContent="MARK APPROVED";
+        b.onclick=async()=>{
+          try{await updateDoc(doc(db,"speakingRequests",d.id),{status:"approved"});loadSpeakingRequests();}
+          catch(e){status("Could not approve request: "+e.message);}
+        };
+        el.appendChild(b);
+      }
+      $(target).appendChild(el);
+    });
+  }catch(e){status("Could not load speaking requests: "+e.message);}
+};
+
+window.makeHost=async()=>{
+  if(!currentIsAdmin&&!currentIsRegularHost)return status("Only Admin or an assigned Host can assign another Host.");
+  const memberId=$("hostEmail").value.trim();
+  if(!memberId)return status("Enter the member UID.");
+  if(memberId===ADMIN_UID)return status("Admin already has full permissions.");
+  try{
+    await setDoc(doc(db,"hosts",memberId),{
+      userId:memberId,userName:"Host",role:"host",createdBy:currentUser.uid,createdAt:serverTimestamp()
+    });
+    status("Host role assigned successfully.");
+  }catch(e){status("Assign host error: "+e.message);}
+};
+window.removeHost=async()=>{
+  if(!currentIsAdmin)return status("Only Admin can remove a Host.");
+  const memberId=$("hostEmail").value.trim();
+  if(!memberId)return status("Enter the Host UID.");
+  try{await deleteDoc(doc(db,"hosts",memberId));status("Host role removed.");}
+  catch(e){status("Remove host error: "+e.message);}
+};
+window.loadHosts=async()=>{
+  if(!currentIsAdmin)return status("Admin access required.");
+  try{
+    const snap=await getDocs(collection(db,"hosts"));$("hostList").innerHTML="<h3>Current Hosts</h3>";
+    snap.forEach(d=>{
+      const el=document.createElement("div");el.className="item";
+      el.textContent=(d.data().userName||"Host")+" — UID: "+d.id;$("hostList").appendChild(el);
+    });
+  }catch(e){status("Could not load Hosts: "+e.message);}
+};
 
 window.createScheduledMeeting=async()=>{
- if(!currentUser||(!currentIsAdmin&&!currentIsHost))return status("Only Admin or Host can schedule meetings.");
- const title=$("scheduleTitle").value.trim(),date=$("scheduleDate").value,time=$("scheduleTime").value,description=$("scheduleDescription").value.trim();
- if(!title||!date||!time)return status("Enter meeting title, date and time.");
- if(new Date(date+"T"+time).getTime()<=Date.now())return status("Please choose a future date and time.");
- const meetingId=generateMeetingId();
- try{await setDoc(doc(db,"scheduledMeetings",meetingId),{title,meetingId,date,time,description,createdBy:currentUser.uid,createdAt:serverTimestamp()});$("scheduleTitle").value="";$("scheduleDescription").value="";status("Meeting schedule published. Meeting ID: "+meetingId);loadScheduledMeetings();}
- catch(e){status("Schedule error: "+e.message);}
+  if(!currentUser||(!currentIsAdmin&&!currentIsHost))return status("Only Admin, Host or Co-Host can schedule meetings.");
+  const title=$("scheduleTitle").value.trim(),date=$("scheduleDate").value,time=$("scheduleTime").value,description=$("scheduleDescription").value.trim();
+  if(!title||!date||!time)return status("Enter meeting title, date and time.");
+  if(new Date(date+"T"+time).getTime()<=Date.now())return status("Please choose a future date and time.");
+  const meetingId=generateMeetingId();
+  try{
+    await setDoc(doc(db,"scheduledMeetings",meetingId),{
+      title,meetingId,date,time,description,createdBy:currentUser.uid,createdAt:serverTimestamp()
+    });
+    $("scheduleTitle").value="";$("scheduleDescription").value="";
+    status("Meeting schedule published. Meeting ID: "+meetingId);loadScheduledMeetings();
+  }catch(e){status("Schedule error: "+e.message);}
 };
 window.loadScheduledMeetings=async()=>{
- const list=$("scheduleList");list.textContent="Loading schedules…";
- try{const snap=await getDocs(collection(db,"scheduledMeetings"));const items=[];snap.forEach(d=>items.push({...d.data(),_id:d.id}));items.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
- const upcoming=items.filter(x=>!x.date||!x.time||new Date(x.date+"T"+x.time).getTime()>=Date.now());
- list.innerHTML="";
- if(!upcoming.length){list.textContent="No upcoming meetings have been scheduled yet.";return;}
- upcoming.forEach(x=>{const el=document.createElement("div");el.className="item";const title=document.createElement("strong");title.textContent=x.title||"Church Meeting";el.appendChild(title);const p=document.createElement("p");p.textContent=(x.date||"")+" at "+(x.time||"");el.appendChild(p);if(x.description){const desc=document.createElement("p");desc.textContent=x.description;el.appendChild(desc);}const id=document.createElement("p");id.textContent="Meeting ID: "+x.meetingId;el.appendChild(id);
- const join=document.createElement("button");join.className="green";join.textContent="JOIN THIS MEETING";join.onclick=()=>{if(currentUser)startMeeting(x.meetingId,currentUser.email,false);else{$("guestMeetingId").value=x.meetingId;$("guestBox").scrollIntoView({behavior:"smooth"});status("Enter your name above to join this scheduled meeting as a guest.");}};el.appendChild(join);
- const share=document.createElement("button");share.className="secondary";share.textContent="SHARE SCHEDULE";share.onclick=async()=>{const url=location.origin+location.pathname+"?meeting="+encodeURIComponent(x.meetingId);const msg=x.title+" — "+x.date+" "+x.time+"\nMeeting ID: "+x.meetingId+"\n"+url;try{if(navigator.share)await navigator.share({title:x.title,text:msg,url});else{await navigator.clipboard.writeText(msg);status("Schedule link copied.");}}catch(e){status(msg);}};el.appendChild(share);
- if(currentUser&&(currentIsAdmin||(currentIsHost&&x.createdBy===currentUser.uid))){const del=document.createElement("button");del.className="danger";del.textContent="DELETE SCHEDULE";del.onclick=()=>deleteScheduledMeeting(x._id);el.appendChild(del);}
- list.appendChild(el);
- });
- }catch(e){list.textContent="Could not load schedules: "+e.message;}
-};
-window.deleteScheduledMeeting=async id=>{if(!confirm("Delete this scheduled meeting?"))return;try{await deleteDoc(doc(db,"scheduledMeetings",id));status("Schedule deleted.");loadScheduledMeetings();}catch(e){status("Delete error: "+e.message);}};
-  
-window.makeCoHost = async () => {
-  if (!currentIsAdmin) return status("Only Admin can assign Co-Hosts.");
+  const list=$("scheduleList");list.textContent="Loading schedules…";
+  try{
+    const snap=await getDocs(collection(db,"scheduledMeetings")),items=[];
+    snap.forEach(d=>items.push({...d.data(),_id:d.id}));
+    items.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+    const upcoming=items.filter(x=>!x.date||!x.time||new Date(x.date+"T"+x.time).getTime()>=Date.now());
+    list.innerHTML="";
+    if(!upcoming.length){list.textContent="No upcoming meetings have been scheduled yet.";return;}
+    upcoming.forEach(x=>{
+      const el=document.createElement("div");el.className="item";
+      const title=document.createElement("strong");title.textContent=x.title||"Church Meeting";el.appendChild(title);
+      const p=document.createElement("p");p.textContent=(x.date||"")+" at "+(x.time||"");el.appendChild(p);
+      if(x.description){const desc=document.createElement("p");desc.textContent=x.description;el.appendChild(desc);}
+      const id=document.createElement("p");id.textContent="Meeting ID: "+x.meetingId;el.appendChild(id);
+      const join=document.createElement("button");join.className="green";join.textContent="JOIN THIS MEETING";
+      join.onclick=()=>{
+        if(currentUser)startMeeting(x.meetingId,currentUser.email||"Member",false);
+        else{$("guestMeetingId").value=x.meetingId;$("guestBox").scrollIntoView({behavior:"smooth"});status("Enter your name above to join this scheduled meeting as a guest.");}
+      };el.appendChild(join);
+      const share=document.createElement("button");share.className="secondary";share.textContent="SHARE SCHEDULE";
+      share.onclick=async()=>{
+        const url=location.origin+location.pathname+"?meeting="+encodeURIComponent(x.meetingId);
+        const msg=x.title+" — "+x.date+" "+x.time+"\nMeeting ID: "+x.meetingId+"\n"+url;
+        try{
+          if(navigator.share)await navigator.share({title:x.title,text:msg,url});
+          else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(msg);status("Schedule link copied.");}
+          else status(msg);
+        }catch(e){if(e.name!=="AbortError")status(msg);}
+      };el.appendChild(share);
 
-  const memberId = $("coHostUID").value.trim();
-  if (!memberId) return status("Enter the Member UID.");
-
-  if (memberId === ADMIN_UID) {
-    return status("Admin already has full permissions.");
-  }
-
-  try {
-    await setDoc(doc(db, "coHosts", memberId), {
-      userId: memberId,
-      userName: "Permanent Co-Host",
-      role: "cohost",
-      createdBy: currentUser.uid,
-      createdAt: serverTimestamp()
+       if(currentUser&&(currentIsAdmin||(currentIsHost&&x.createdBy===currentUser.uid))){
+        const del=document.createElement("button");del.className="danger";del.textContent="DELETE SCHEDULE";
+        del.onclick=()=>deleteScheduledMeeting(x._id);el.appendChild(del);
+      }
+      list.appendChild(el);
     });
-
-    status("Permanent Co-Host assigned successfully.");
-    $("coHostUID").value = "";
-    loadCoHosts();
-  } catch (e) {
-    status("Co-Host error: " + e.message);
-  }
+  }catch(e){list.textContent="Could not load schedules: "+e.message;}
+};
+window.deleteScheduledMeeting=async id=>{
+  if(!currentUser||!confirm("Delete this scheduled meeting?"))return;
+  try{await deleteDoc(doc(db,"scheduledMeetings",id));status("Schedule deleted.");loadScheduledMeetings();}
+  catch(e){status("Delete error: "+e.message);}
 };
 
-window.removeCoHost = async () => {
-  if (!currentIsAdmin) return status("Only Admin can remove Co-Hosts.");
-
-  const memberId = $("coHostUID").value.trim();
-  if (!memberId) return status("Enter the Co-Host UID.");
-
-  if (!confirm("Remove this Permanent Co-Host?")) return;
-
-  try {
-    await deleteDoc(doc(db, "coHosts", memberId));
-    status("Co-Host removed successfully.");
-    loadCoHosts();
-  } catch (e) {
-    status("Remove error: " + e.message);
-  }
-};
-
-window.loadCoHosts = async () => {
-  if (!currentIsAdmin) return status("Admin access required.");
-
-  try {
-    const snap = await getDocs(collection(db, "coHosts"));
-    $("coHostList").innerHTML = "<h3>Permanent Co-Hosts</h3>";
-
-    if (snap.empty) {
-      $("coHostList").textContent = "No Co-Hosts assigned yet.";
-      return;
-    }
-
-    snap.forEach(d => {
-      const el = document.createElement("div");
-      el.className = "item";
-      el.textContent = "Permanent Co-Host — UID: " + d.id;
-      $("coHostList").appendChild(el);
+window.makeCoHost=async()=>{
+  if(!currentIsAdmin)return status("Only Admin can assign Co-Hosts.");
+  const memberId=$("coHostUID").value.trim();
+  if(!memberId)return status("Enter the Member UID.");
+  if(memberId===ADMIN_UID)return status("Admin already has full permissions.");
+  try{
+    await setDoc(doc(db,"coHosts",memberId),{
+      userId:memberId,userName:"Permanent Co-Host",role:"cohost",createdBy:currentUser.uid,createdAt:serverTimestamp()
     });
-  } catch (e) {
-    status("Could not load Co-Hosts: " + e.message);
+    status("Permanent Co-Host assigned successfully.");$("coHostUID").value="";loadCoHosts();
+  }catch(e){status("Co-Host error: "+e.message);}
+};
+window.removeCoHost=async()=>{
+  if(!currentIsAdmin)return status("Only Admin can remove Co-Hosts.");
+  const memberId=$("coHostUID").value.trim();
+  if(!memberId)return status("Enter the Co-Host UID.");
+  if(!confirm("Remove this Permanent Co-Host?"))return;
+  try{await deleteDoc(doc(db,"coHosts",memberId));status("Co-Host removed successfully.");loadCoHosts();}
+  catch(e){status("Remove error: "+e.message);}
+};
+window.loadCoHosts=async()=>{
+  if(!currentIsAdmin)return status("Admin access required.");
+  try{
+    const snap=await getDocs(collection(db,"coHosts"));$("coHostList").innerHTML="<h3>Permanent Co-Hosts</h3>";
+    if(snap.empty){$("coHostList").textContent="No Co-Hosts assigned yet.";return;}
+    snap.forEach(d=>{
+      const el=document.createElement("div");el.className="item";
+      el.textContent="Permanent Co-Host — UID: "+d.id;$("coHostList").appendChild(el);
+    });
+  }catch(e){status("Could not load Co-Hosts: "+e.message);}
+};
+
+window.openPermanentRoom=()=>{
+  const permanentMeetingId="OBC-PERMANENT-PRAYER-ROOM";
+  if(currentUser)startMeeting(permanentMeetingId,currentUser.email||"Member",false);
+  else{
+    const guestName=$("guestName").value.trim();
+    if(!guestName){status("Please enter your name in Guest Join.");$("guestBox").scrollIntoView({behavior:"smooth"});return;}
+    startMeeting(permanentMeetingId,guestName,false);
   }
 };
-window.openPermanentRoom = () => {
-  const permanentMeetingId = "OBC-PERMANENT-PRAYER-ROOM";
 
-  if (currentUser) {
-    startMeeting(
-      permanentMeetingId,
-      currentUser.email || "Member",
-      false
-    );
-  } else {
-    const guestName = $("guestName").value.trim();
-
-    if (!guestName) {
-      status("Please enter your name in Guest Join.");
-      $("guestBox").scrollIntoView({behavior:"smooth"});
-      return;
-    }
-
-    startMeeting(permanentMeetingId, guestName, false);
-  }
-};  
-const params=new URLSearchParams(location.search);const meetingParam=params.get("meeting");if(meetingParam){$("guestMeetingId").value=meetingParam;$("meetingIdInput").value=meetingParam;}
+const params=new URLSearchParams(location.search),meetingParam=params.get("meeting");
+if(meetingParam){$("guestMeetingId").value=meetingParam;$("meetingIdInput").value=meetingParam;}
 </script>
 </body>
-</html>
+</html>              
