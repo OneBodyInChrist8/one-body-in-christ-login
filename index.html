@@ -344,7 +344,27 @@ window.loadCoHosts = async () => {
     status("Could not load Co-Hosts: " + e.message);
   }
 };
-  
+window.openPermanentRoom = () => {
+  const permanentMeetingId = "OBC-PERMANENT-PRAYER-ROOM";
+
+  if (currentUser) {
+    startMeeting(
+      permanentMeetingId,
+      currentUser.email || "Member",
+      false
+    );
+  } else {
+    const guestName = $("guestName").value.trim();
+
+    if (!guestName) {
+      status("Please enter your name in Guest Join.");
+      $("guestBox").scrollIntoView({behavior:"smooth"});
+      return;
+    }
+
+    startMeeting(permanentMeetingId, guestName, false);
+  }
+};  
 const params=new URLSearchParams(location.search);const meetingParam=params.get("meeting");if(meetingParam){$("guestMeetingId").value=meetingParam;$("meetingIdInput").value=meetingParam;}
 </script>
 </body>
