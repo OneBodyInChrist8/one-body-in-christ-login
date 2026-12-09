@@ -191,7 +191,24 @@ onAuthStateChanged(auth,async user=>{
  if(!user){show("adminBox",false);show("hostTools",false);return;}
  $("userInfo").textContent="Signed in as "+user.email;
  $("userUid").textContent="Your Member UID: "+user.uid+" (share this with Admin if you need Host access)";
- try{const hs=await getDoc(doc(db,"hosts",user.uid));if(hs.exists()){currentIsHost=true;currentHostRecord=hs.data();}}catch(e){console.warn(e);}
+ try {
+  const hs = await getDoc(doc(db, "hosts", user.uid));
+
+  if (hs.exists()) {
+    currentIsHost = true;
+    currentHostRecord = hs.data();
+  }
+
+  const cs = await getDoc(doc(db, "coHosts", user.uid));
+
+  if (cs.exists()) {
+    currentIsHost = true;
+    currentHostRecord = cs.data();
+  }
+
+} catch(e) {
+  console.warn("Host check:", e);
+ }
  show("adminBox",currentIsAdmin);show("hostTools",currentIsHost&&!currentIsAdmin);
  if(currentIsAdmin||currentIsHost)show("scheduleCreate",true);
 });
