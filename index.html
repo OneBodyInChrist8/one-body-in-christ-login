@@ -628,6 +628,7 @@ if (auth) auth.onAuthStateChanged(async user => {
   document.getElementById("hostTools").classList.add("hidden");
 
   if (user) {
+    alert("Login UID: " + user.uid + "\nAdmin UID: " + ADMIN_UID);
     document.getElementById("welcome").textContent = "Welcome, " + (user.email || "Member");
     currentIsAdmin = user.uid === ADMIN_UID;
     if (!currentIsAdmin) {
