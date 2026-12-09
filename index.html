@@ -169,7 +169,7 @@ let jitsiApi=null, localJitsiRole=false, currentMeetingId="", currentDisplayName
 const $ = id => document.getElementById(id);
 function status(message){$("status").textContent=message;}
 function show(id,yes=true){$(id).classList.toggle("hidden",!yes);}
-function togglePanel(id){show(id,$(id).classList.contains("hidden"));}
+window.togglePanel=(id)=>{show(id,$(id).classList.contains("hidden"));};
 function safeText(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function generateMeetingId(){return "OBC-"+Math.random().toString(36).slice(2,6).toUpperCase()+"-"+Math.random().toString(36).slice(2,6).toUpperCase();}
 window.login=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);status("Login successful.");}catch(e){status("Login error: "+e.message);}};
